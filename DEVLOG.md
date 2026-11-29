@@ -23,7 +23,7 @@
 
 ---
 
-## 2026-11-06 - Phase 1: Project scaffolding
+## 2026-11-28 - Phase 1: Project scaffolding
 
 **Done:**
 - Finalized `CONCEPT.md`.
@@ -51,5 +51,28 @@
 - Configured `.gitignore` to exclude `out/`, `workdir/`, `*.iso`, `*.qcow2`, and `*.img`.
 - Successfully built the initial vanilla image, `kazeos-linux-2026.11-x86_64.iso` (1.3 GB), and verified that it boots via UEFI into a root shell (confirmed by the presence of `/sys/firmware/efi/efivars`).
 
+## 2026-11-29 - Phase 2: KazeOS package base, releng cleanup
+
+### Done
+- `packages.x86_64` = CONCEPT.md §5 base + live minimum (`zsh` trio) + archiso boot infrastructure (`mkinitcpio-archiso`, `mkinitcpio-nfs-utils`, `nbd`, `syslinux`, `edk2-shell`).
+- Removed rescue/filesystem tools (`btrfs-progs`, `xfsprogs`, `f2fs-tools`, `mdadm`, `lvm2`, `archinstall`, `cloud-init`, VM guest agents).
+- `airootfs`: hostname set to `kazeos`, custom KazeOS `motd`, `en_US.UTF-8` + `ru_RU.UTF-8` locales enabled and generated via build hook, `KEYMAP=us`, releng `Installation_guide` removed.
+- ISO boots in QEMU (UEFI) to the root zsh prompt; network OK (`ping archlinux.org`); `archinstall` and `btrfs-progs` absent; `firefox`, `timeshift`, `btop`, `nvidia-open`, `networkmanager` installed.
+
+### Broke / struggled with
+- **Infrastructure dependencies `archiso`:**Complete removal of all packages outside `CONCEPT.md §5` would break the generation of initramfs (`mkinitcpio.conf.d/archiso.conf` requires hooks from `mkinitcpio-archiso`, `mkinitcpio-nfs-utils`, `nbd`) and the packaging of the hybrid bootloader (`syslinux`). These 5 packages are deliberately left in the `Live ISO boot infrastructure` section.
+- **Rights to the deleted `Installation_guide`:**In `iso/profiledef.sh`, the `file_permissions` array contained a reference to `/usr/local/bin/Installation_guide`, which would have caused `mkarchiso` to crash when setting permissions (`chmod`). The line was removed along with the script itself.
+- **Locale generation (`locale-gen`) in `airootfs`:** The `/etc/locale` file itself.`gen` in `airootfs` does not compile locales during `pacstrap` (plus, the lines were duplicated twice in the host template). A clean `locale.gen` consisting of two lines and a self‑removing pacman hook `40-locale-gen.hook` (`# remove from airootfs!`) that calls `locale-gen` after installing `glibc` have been added.
+
+### Learned
+- How does the combination of custom build hooks in `airootfs/etc/pacman.d/hooks/` and the `zzzz99-remove-custom-hooks-from-airootfs.hook` mechanism work, allowing configuration commands (`locale-gen`) to be executed during `pacstrap` without leaving any junk hooks in the final system.
+- Which packages in the `releng` profile are responsible for the application rescue functionality (they can be safely removed), and which are responsible for the SquashFS (`airootfs`) mounting mechanism itself in RAM during Live system boot.
+
+### Next
+- Calamares integration: `settings.conf`, branding, backend scripts (Task 3).
+
+---
+
 !First distro ISO realese only in 2027 year (around the beginning)!
+
 
