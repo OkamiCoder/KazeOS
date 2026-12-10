@@ -120,4 +120,11 @@ Three independent layers:
 - Display manager.
 - Dotfiles auto-update.
 
+
+## 11. Installer architecture (decision 2026-11)
+- **Backend:** standalone shell scripts in `installer/scripts/` (GPU/microcode detection, future: dotfiles, Timeshift, cleanup). Frontend-agnostic by design.
+- **Frontend (MVP):** Calamares as a thin wrapper over the backend scripts.
+- **Own TUI installer:** candidate for Phase 7 (post-MVP), will reuse the same backend scripts. `archinstall`-wrapper approach rejected (loss of identity/control).
+- **Base install via unpackfs (live rootfs = target rootfs):** installation is offline-capable out of the box; a separate offline package repo (old Phase 3) is only needed for post-install extras.
+
 ### With <3 by OkamiCoder
