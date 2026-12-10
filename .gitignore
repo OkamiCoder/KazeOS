@@ -3,3 +3,4 @@ workdir/
 *.iso
 *.qcow2
 *.img
+iso/airootfs/usr/local/bin/*.sh
