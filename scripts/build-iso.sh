@@ -13,6 +13,14 @@ if [[ ! -f "${ISO_DIR}/profiledef.sh" ]]; then
     exit 1
 fi
 
+# Синхронизация backend-скриптов
+if [ -d "${REPO_ROOT}/installer/scripts" ]; then
+    mkdir -p "${REPO_ROOT}/iso/airootfs/usr/local/bin"
+    cp -a "${REPO_ROOT}/installer/scripts/." "${REPO_ROOT}/iso/airootfs/usr/local/bin/"
+    chmod +x "${REPO_ROOT}"/iso/airootfs/usr/local/bin/*.sh
+    echo "==> backend scripts synced into airootfs"
+fi
+
 mkdir -p "${WORK_DIR}" "${OUT_DIR}"
 
 HOST_UID="$(id -u)"
@@ -26,24 +34,9 @@ sudo podman run --rm --privileged \
     -v "${ISO_DIR}:/iso:ro" \
     -v "${WORK_DIR}:/workdir" \
     -v "${OUT_DIR}:/out" \
+    -v "${SCRIPT_DIR}/container-build.sh:/container-build.sh:ro" \
     archlinux:latest \
-    bash -c "
-        set -euo pipefail
-        echo 'Server = https://mirror.yandex.ru/archlinux/\$repo/os/\$arch' > /etc/pacman.d/mirrorlist
-        echo 'Server = https://mirror.truenetwork.ru/archlinux/\$repo/os/\$arch' >> /etc/pacman.d/mirrorlist
+    bash /container-build.sh "${HOST_UID}" "${HOST_GID}"
 
-        echo '==> Установка archiso внутри контейнера...'
-        pacman -Sy --noconfirm archiso
-
-        echo '==> Очистка рабочей директории от прошлых сборок...'
-        rm -rf /workdir/*
-
-        echo '==> Запуск mkarchiso...'
-        mkarchiso -v -w /workdir -o /out /iso
-
-        echo '==> Передача прав на собранный ISO пользователю хоста...'
-        chown -R ${HOST_UID}:${HOST_GID} /out
-    "
-
-echo "[OK] Сборка завершена! Готовый образ находится в ${OUT_DIR}:"
+echo "[OK] Сборка завершена! Образ в ${OUT_DIR}:"
 ls -lh "${OUT_DIR}"/*.iso
