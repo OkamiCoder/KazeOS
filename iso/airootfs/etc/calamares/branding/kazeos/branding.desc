@@ -1,0 +1,24 @@
+componentName: kazeos
+
+strings:
+    productName:         KazeOS
+    shortProductName:    KazeOS
+    version:             2026.11
+    shortVersion:        2026.11
+    versionedName:       KazeOS 2026.11
+    shortVersionedName:  KazeOS 2026.11
+    bootloaderEntryName: KazeOS
+    productUrl:          https://okamicoder.github.io/kazeos-site/
+
+images:
+    productLogo:         ""
+    productIcon:         ""
+    productWelcome:      ""
+
+style:
+   sidebarBackground:    "#0f1620"
+   sidebarText:          "#cfd8e3"
+   sidebarTextSelect:    "#4fc3f7"
+
+slideshowAPI: 2
+slideshow: "show.qml"
