@@ -54,3 +54,20 @@ mkinitcpio-nfs-utils
 nbd
 syslinux
 edk2-shell
+
+# --- Installer & Live GUI (Task 3) ---
+calamares
+xorg-server
+xorg-xinit
+awesome
+noto-fonts
+ttf-dejavu
+
+# --- Disk & Filesystem tools (Required by Calamares partitioning) ---
+e2fsprogs
+dosfstools
+parted
+memtest86+
+memtest86+-efi
+xterm
+squashfs-tools
