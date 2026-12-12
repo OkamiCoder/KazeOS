@@ -23,4 +23,5 @@ file_permissions=(
   ["/usr/local/bin/livecd-sound"]="0:0:755"
   ["/usr/local/bin/detect-gpu.sh"]="0:0:755"
   ["/usr/local/bin/detect-microcode.sh"]="0:0:755"
+  ["/usr/local/bin/clean-live.sh"]="0:0:755"
 )
