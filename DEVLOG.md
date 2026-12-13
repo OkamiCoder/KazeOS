@@ -23,6 +23,44 @@
 
 ---
 
+## 2026-12-13 - Phase 2: Calamares removed from the installed system (Task 4a)
+
+**Summary:** Task 4a: Calamares and `/etc/calamares` are removed from the installed system. Verified on one unencrypted install (erase disk, ext4). Commits `4c7af03`, `7745481` (not pushed at the time of writing).
+
+### Done
+- `installer/scripts/clean-live.sh`: runs in the target chroot, `set -u` without `set -e`; removes the package `calamares` with `pacman -Rns --noconfirm` if installed, removes `/etc/calamares`; collects failures in `rc` and exits with it at the end; touches nothing else (`detect-*.sh` are kept).
+- `iso/airootfs/etc/calamares/modules/shellprocess_cleanlive.conf`: `timeout` 120, script `/usr/local/bin/clean-live.sh`, no `dontChroot` (runs in the target).
+- `settings.conf`: instance `cleanlive`; `shellprocess@cleanlive` in `exec` after `bootloader` and before `umount` (`grubcfg` before `bootloader` is unchanged).
+- `iso/profiledef.sh`: `file_permissions` entry `["/usr/local/bin/clean-live.sh"]="0:0:755"`. The script reaches the ISO because `scripts/build-iso.sh` copies the whole `installer/scripts/` directory (`cp -a`, line 19).
+- Checked by the author on an installed unencrypted system: package `calamares` absent, `/etc/calamares` absent, `detect-gpu.sh` and `detect-microcode.sh` present, hostname `kazeos`, NetworkManager active, `awesome`, `firefox`, `grub`, `xorg-server` still installed.
+
+### Broke / struggled with
+1. The rebuilt live ISO failed to start Calamares: `error while loading shared libraries: libkpmcore.so.13: cannot open shared object file`. The live image had `libkpmcore.so.14` (-> `libkpmcore.so.26.12.0`).
+   Cause found by `readelf` on the cached package: the `calamares` package in `workdir/localrepo` was built on 2026-12-02 against `libkpmcore.so.13` (the partition module has `NEEDED libkpmcore.so.13`); the live image has `kpmcore` with soname `.14`. Hypothesis: `mkarchiso` pulled a newer `kpmcore` from the mirrors after the package was built; the mirrors were not queried.
+   Why it went unnoticed: `container-build.sh` (line 20) rebuilds `calamares` only if no `calamares-*.pkg.tar.zst` exists in `workdir/localrepo` (by file name, no version or soname check; the `-debug` package also matches the glob); `.PKGINFO` has `depend = kpmcore` with no version and no soname entry, so pacman considered the dependency satisfied.
+   Fix: not a code change. The author deleted both `calamares-3.4.2-2-x86_64.pkg.tar.zst` and `calamares-debug-3.4.2-2-x86_64.pkg.tar.zst` from `workdir/localrepo` (the rest of the cache stayed), and the next build rebuilt `calamares` from AUR. After that Calamares started in live. The `workdir` cache is not in git, so this fix is not in any commit.
+
+### Learned
+- A cached AUR package with no soname dependencies can silently break when a library it links against gets a new soname in the repos.
+- `calamares-debug` matches the same glob as the main package, so deleting only the main package would not trigger a rebuild.
+
+### Observations and deviations
+- The error message looked like a startup error (`calamares: error while loading shared libraries`), while the agent's `readelf` check found the `.so.13` requirement in the partition module; which exact library triggered it at startup was not established. The rebuild fixed it either way.
+- In the new live image, `ldd $(which calamares)` was checked for missing libraries: the author reports an empty result (no `not found` lines); the output itself was not recorded.
+- `clean-live` with LUKS: not tested (hypothesis: the step runs after `bootloader` and does not depend on encryption).
+- What `pacman -Rns` removed together with the `calamares` dependencies: not reviewed beyond the four packages above staying installed.
+- `clean-live.sh` itself stays in `/usr/local/bin/` of the installed system.
+- Hypothesis: `container-build.sh` uses `pacman -Sy` without `-u` (line 18), a partial update, which may cause similar version mismatches.
+- The AUR clone is not pinned (line 27), so a rebuild may pick a different `calamares` version.
+- The agent's step-5 report of Task 4a (guesses, live artifacts left in place) was not reviewed.
+- Not touched in 4a: branding slideshow, sidebar visibility, RU keyboard layout, pacman sync databases, Timeshift.
+
+### Next
+- Add a soname check to `container-build.sh`: rebuild `calamares` if the cached package links against a different `libkpmcore` than the repo provides.
+- Task 4b: branding (slideshow, sidebar visibility).
+
+---
+
 ## 2026-12-10 - Phase 2: Calamares MVP installer (Task 3)
 
 **Summary:** Task 3 accepted with deviations (see "Observations and deviations" below). The MVP installer works end-to-end (Calamares: erase disk, ext4, LUKS); the installed system boots via GRUB to a TTY login.
