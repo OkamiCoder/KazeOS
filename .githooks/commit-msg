@@ -1,0 +1,12 @@
+#!/bin/sh
+f="$1"
+python3 - "$f" <<PYEOF
+import sys
+p = sys.argv[1]
+lines = [l for l in open(p).read().split("\n")
+         if not l.startswith("Co-Authored-By: Codebuff")
+         and "Generated with Codebuff" not in l]
+while lines and not lines[-1].strip():
+    lines.pop()
+open(p, "w").write("\n".join(lines) + "\n")
+PYEOF

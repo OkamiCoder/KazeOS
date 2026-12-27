@@ -25,7 +25,7 @@
 
 ## 2026-12-13 - Phase 2: Calamares removed from the installed system (Task 4a)
 
-**Summary:** Task 4a: Calamares and `/etc/calamares` are removed from the installed system. Verified on one unencrypted install (erase disk, ext4). Commits `4c7af03`, `7745481` (not pushed at the time of writing).
+**Summary:** Task 4a: Calamares and `/etc/calamares` are removed from the installed system. Verified on one unencrypted install (erase disk, ext4). Commits `de91e7a`, `5c90993`.
 
 ### Done
 - `installer/scripts/clean-live.sh`: runs in the target chroot, `set -u` without `set -e`; removes the package `calamares` with `pacman -Rns --noconfirm` if installed, removes `/etc/calamares`; collects failures in `rc` and exits with it at the end; touches nothing else (`detect-*.sh` are kept).
